@@ -27,11 +27,10 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   button: {
-    flex: 1,
     backgroundColor: COLORS.accent,
     borderColor: "none",
-    borderRadius: 8,
     padding: PADDING.half / 2,
+    borderRadius: 8,
     fontFamily: "game",
     fontSize: 24,
     fontWeight: 700,

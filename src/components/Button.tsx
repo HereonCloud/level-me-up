@@ -12,12 +12,19 @@ interface ButtonProps {
   text: string;
   onPress?: PressableProps["onPress"];
   style?: StyleProp<TextStyle>;
+  disabled?: boolean;
 }
 
-const Button = ({ style, text, onPress }: ButtonProps) => {
+const Button = ({ style, text, onPress, disabled = false }: ButtonProps) => {
   return (
-    <Pressable style={styles.pressable} onPress={onPress}>
-      <Text style={[styles.button, style]}>{text}</Text>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      style={styles.pressable}
+      onPress={onPress}
+    >
+      <Text style={[styles.button, disabled && styles.disabled, style]}>{text}</Text>
     </Pressable>
   );
 };
@@ -35,6 +42,11 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: 700,
     textAlign: "center",
+  },
+  disabled: {
+    backgroundColor: COLORS.secondary,
+    color: COLORS.tertiarty,
+    opacity: 0.6,
   },
 });
 

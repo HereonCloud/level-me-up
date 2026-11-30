@@ -3,11 +3,22 @@ import Button from "@/components/Button";
 import Container from "@/components/Container";
 import Input from "@/components/Input";
 import Typography from "@/components/Typography";
+import { useProfileStore } from "@/store/useProfileStore";
 import { useRouter } from "expo-router";
 import { StyleSheet } from "react-native";
 
 const NonNegotiablesSection = () => {
   const router = useRouter();
+  const { nonNegotiables, setNonNegotiables } = useProfileStore(
+    (state) => state,
+  );
+
+  const continueToNext = () => {
+    const trimmedNonNegotiables = nonNegotiables.trim();
+    if (!trimmedNonNegotiables) return;
+    setNonNegotiables(trimmedNonNegotiables);
+    router.push("/initialize/goals");
+  };
 
   return (
     <Container style={styles.container}>
@@ -20,13 +31,16 @@ const NonNegotiablesSection = () => {
       <Input
         accessibilityLabel="Your non-negotiables"
         multiline
+        onChangeText={setNonNegotiables}
         placeholder="Tell us your non-negotiables"
         style={styles.input}
         textAlignVertical="top"
+        value={nonNegotiables}
       />
       <Button
+        disabled={!nonNegotiables.trim()}
         text="NEXT"
-        onPress={() => router.push("/initialize/goals")}
+        onPress={continueToNext}
       />
     </Container>
   );

@@ -3,7 +3,7 @@ import Container from "@/components/Container";
 import Typography from "@/components/Typography";
 import { COLORS } from "@/constants/theme";
 import { useDailyQuests } from "@/hooks/useDailyQuests";
-import type { Todo } from "@/database/todo";
+import type { Todo } from "@/types/todo";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {

@@ -1,9 +1,15 @@
-export type GeneratedTask = {
-  task: string;
-  type: "nonNegotiable" | "goal" | "generated";
-  reward: number;
-  penalty: number;
-};
+import {
+  GENERATED_TASK_COUNTS,
+  GENERATED_TASK_FIELDS,
+  GENERATED_TASK_SCORE_PAIRS,
+  GENERATED_TASK_SCORE_RANGES,
+  GENERATED_TASK_TYPES,
+} from "@/constants/aiResponse";
+import { ERROR_MESSAGES } from "@/constants/errorMessages";
+import type { GeneratedTask, GeneratedTaskType } from "@/types/aiResponse";
+
+const isGeneratedTaskType = (value: unknown): value is GeneratedTaskType =>
+  GENERATED_TASK_TYPES.some((type) => type === value);
 
 export const extractJsonArray = (text: string): unknown[] => {
   const cleaned = text
@@ -14,12 +20,12 @@ export const extractJsonArray = (text: string): unknown[] => {
   const end = cleaned.lastIndexOf("]");
 
   if (start === -1 || end === -1) {
-    throw new Error("The AI did not return a JSON array");
+    throw new Error(ERROR_MESSAGES.ai.invalidJsonArray);
   }
 
   const value = JSON.parse(cleaned.slice(start, end + 1));
   if (!Array.isArray(value)) {
-    throw new Error("The AI did not return a JSON array");
+    throw new Error(ERROR_MESSAGES.ai.invalidJsonArray);
   }
   return value;
 };
@@ -30,31 +36,16 @@ const isGeneratedTask = (value: unknown): value is GeneratedTask => {
   const task = value as Record<string, unknown>;
   const keys = Object.keys(task);
   if (
-    keys.length !== 4 ||
-    !keys.every((key) =>
-      ["task", "type", "reward", "penalty"].includes(key),
-    ) ||
+    keys.length !== GENERATED_TASK_FIELDS.length ||
+    !keys.every((key) => GENERATED_TASK_FIELDS.some((field) => field === key)) ||
     typeof task.task !== "string" ||
     task.task.trim().length === 0 ||
-    (task.type !== "nonNegotiable" &&
-      task.type !== "goal" &&
-      task.type !== "generated")
+    !isGeneratedTaskType(task.type)
   ) {
     return false;
   }
 
-  const scoreRanges = {
-    nonNegotiable: { reward: [15, 40], penalty: [8, 20] },
-    goal: { reward: [8, 14], penalty: [3, 7] },
-    generated: { reward: [3, 7], penalty: [0, 3] },
-  } as const;
-  const range = scoreRanges[task.type];
-  const scorePairs = {
-    nonNegotiable: [[15, 8], [25, 14], [40, 20]],
-    goal: [[8, 3], [11, 5], [14, 7]],
-    generated: [[3, 0], [5, 1], [7, 3]],
-  } as const;
-
+  const range = GENERATED_TASK_SCORE_RANGES[task.type];
   return (
     typeof task.reward === "number" &&
     Number.isInteger(task.reward) &&
@@ -64,7 +55,7 @@ const isGeneratedTask = (value: unknown): value is GeneratedTask => {
     Number.isInteger(task.penalty) &&
     task.penalty >= range.penalty[0] &&
     task.penalty <= range.penalty[1] &&
-    scorePairs[task.type].some(
+    GENERATED_TASK_SCORE_PAIRS[task.type].some(
       ([reward, penalty]) =>
         task.reward === reward && task.penalty === penalty,
     )
@@ -75,7 +66,7 @@ export const validateGeneratedTasks = (
   value: unknown[],
 ): GeneratedTask[] => {
   if (!value.every(isGeneratedTask)) {
-    throw new Error("One or more tasks do not match the Task interface");
+    throw new Error(ERROR_MESSAGES.ai.invalidGeneratedTask);
   }
 
   const tasks = value as GeneratedTask[];
@@ -88,12 +79,13 @@ export const validateGeneratedTasks = (
   );
 
   if (
-    counts.nonNegotiable !== 3 ||
-    counts.goal !== 5 ||
-    counts.generated > 10
+    counts.nonNegotiable !== GENERATED_TASK_COUNTS.nonNegotiable ||
+    counts.goal !== GENERATED_TASK_COUNTS.goal ||
+    counts.generated < GENERATED_TASK_COUNTS.generatedMin ||
+    counts.generated > GENERATED_TASK_COUNTS.generatedMax
   ) {
     throw new Error(
-      `Invalid task counts: expected 3 nonNegotiable, 5 goal, and 0-10 generated; received ${counts.nonNegotiable}/${counts.goal}/${counts.generated}`,
+      ERROR_MESSAGES.ai.invalidTaskCounts(counts, GENERATED_TASK_COUNTS),
     );
   }
 
@@ -101,7 +93,7 @@ export const validateGeneratedTasks = (
     tasks.map((task) => task.task.trim().toLowerCase()),
   );
   if (uniqueTasks.size !== tasks.length) {
-    throw new Error("The generated tasks contain duplicates");
+    throw new Error(ERROR_MESSAGES.ai.duplicateTasks);
   }
 
   return tasks;

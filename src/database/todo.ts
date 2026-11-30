@@ -1,30 +1,7 @@
 import * as SQLite from "expo-sqlite";
 import { getProfileIdentity } from "@/database/profile";
 import { addRewardPoints, getRewardPoints } from "@/database/rewards";
-
-export type TodoType = "nonNegotiable" | "goals" | "generated";
-
-export type Todo = {
-  id: number;
-  creationDate: string;
-  description: string;
-  reward: number;
-  penalty: number;
-  type: TodoType;
-  isDone: boolean;
-  expirationDate: string;
-};
-
-export type NewTodo = Pick<
-  Todo,
-  "description" | "reward" | "penalty" | "type" | "expirationDate"
-> & {
-  creationDate?: string;
-};
-
-type TodoRow = Omit<Todo, "isDone"> & {
-  isDone: number;
-};
+import type { NewTodo, Todo, TodoRow } from "@/types/todo";
 
 const dbPromise = SQLite.openDatabaseAsync("level-me-up.db");
 

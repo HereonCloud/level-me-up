@@ -1,10 +1,6 @@
 import * as SQLite from "expo-sqlite";
 import { addTransaction } from "@/database/transactions";
-
-type RewardOwner = {
-  userId: number;
-  userName: string;
-};
+import type { RewardOwner } from "@/types/rewards";
 
 const dbPromise = SQLite.openDatabaseAsync("level-me-up.db");
 

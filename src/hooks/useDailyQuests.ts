@@ -3,9 +3,10 @@ import {
   completeTodoAndAwardPoints,
   getOpenTodos,
   hasTodosForDate,
-  type Todo,
 } from "@/database/todo";
+import type { Todo } from "@/types/todo";
 import { getRewardPointsForUser } from "@/database/rewards";
+import { ERROR_MESSAGES } from "@/constants/errorMessages";
 import {
   generateAndSaveDailyQuests,
   getLocalDateKey,
@@ -80,7 +81,7 @@ export const useDailyQuests = () => {
       }
 
       if (!isOnline) {
-        setErrorMessage("Connect to the internet to generate today's quests.");
+        setErrorMessage(ERROR_MESSAGES.quests.offline);
         setIsError(true);
         return;
       }
@@ -97,9 +98,7 @@ export const useDailyQuests = () => {
       setErrorMessage("");
     } catch (error) {
       console.error("Daily quest generation failed:", error);
-      setErrorMessage(
-        "Could not generate today's quests. Tap retry to try again.",
-      );
+      setErrorMessage(ERROR_MESSAGES.quests.generationFailed);
       setIsError(true);
     } finally {
       generationInProgress.current = false;
@@ -166,7 +165,7 @@ export const useDailyQuests = () => {
       return true;
     } catch (error) {
       console.error("Failed to complete quest:", error);
-      setErrorMessage("Couldn't complete this quest. Please try again.");
+      setErrorMessage(ERROR_MESSAGES.quests.completionFailed);
       setIsError(true);
       return false;
     }

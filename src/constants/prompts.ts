@@ -1,3 +1,41 @@
+import {
+  GENERATED_TASK_COUNTS,
+  GENERATED_TASK_FIELDS,
+  GENERATED_TASK_SCORE_PAIRS,
+  GENERATED_TASK_SCORE_RANGES,
+  GENERATED_TASK_TYPES,
+} from "@/constants/aiResponse";
+import type { GeneratedTaskType } from "@/types/aiResponse";
+
+const [NON_NEGOTIABLE_TYPE, GOAL_TYPE, GENERATED_TYPE] =
+  GENERATED_TASK_TYPES;
+
+const formatTaskScoreRange = (type: GeneratedTaskType) => {
+  const { reward, penalty } = GENERATED_TASK_SCORE_RANGES[type];
+  return `reward ${reward[0]}-${reward[1]}, penalty ${penalty[0]}-${penalty[1]}`;
+};
+
+const formatTaskDifficultyPairs = (type: GeneratedTaskType) => {
+  const [easy, moderate, hard] = GENERATED_TASK_SCORE_PAIRS[type];
+  return `easy ${easy[0]} reward / ${easy[1]} penalty, moderate ${moderate[0]} / ${moderate[1]}, or hard ${hard[0]} / ${hard[1]}`;
+};
+
+const minimumTaskCount =
+  GENERATED_TASK_COUNTS.nonNegotiable +
+  GENERATED_TASK_COUNTS.goal +
+  GENERATED_TASK_COUNTS.generatedMin;
+const maximumTaskCount =
+  GENERATED_TASK_COUNTS.nonNegotiable +
+  GENERATED_TASK_COUNTS.goal +
+  GENERATED_TASK_COUNTS.generatedMax;
+const exampleTaskScore = GENERATED_TASK_SCORE_PAIRS[NON_NEGOTIABLE_TYPE][1];
+const generatedTaskExample = JSON.stringify({
+  [GENERATED_TASK_FIELDS[0]]: "specific action",
+  [GENERATED_TASK_FIELDS[1]]: NON_NEGOTIABLE_TYPE,
+  [GENERATED_TASK_FIELDS[2]]: exampleTaskScore[0],
+  [GENERATED_TASK_FIELDS[3]]: exampleTaskScore[1],
+});
+
 export const GENERATE_PROFILE_PROMPT = (
   name: string,
   goals: string,
@@ -44,23 +82,23 @@ export const GENERATE_TO_DO_LIST = (
   userProfile: string,
 ) => `Create a prioritized daily to-do list using this user profile.
 
-Return one JSON array containing exactly 3 nonNegotiable tasks, exactly 5 goal tasks, and 0 to 10 optional generated tasks (8 to 18 tasks total). Every item must have exactly these fields:
-{"task":"specific action","type":"nonNegotiable","reward":20,"penalty":10}
+Return one JSON array containing exactly ${GENERATED_TASK_COUNTS.nonNegotiable} ${NON_NEGOTIABLE_TYPE} tasks, exactly ${GENERATED_TASK_COUNTS.goal} ${GOAL_TYPE} tasks, and ${GENERATED_TASK_COUNTS.generatedMin} to ${GENERATED_TASK_COUNTS.generatedMax} optional ${GENERATED_TYPE} tasks (${minimumTaskCount} to ${maximumTaskCount} tasks total). Every item must have exactly these fields: ${GENERATED_TASK_FIELDS.join(", ")}.
+${generatedTaskExample}
 
 Use only these type values and score ranges:
-- nonNegotiable: reward 15-40, penalty 8-20
-- goal: reward 8-14, penalty 3-7
-- generated: reward 3-7, penalty 0-3
+- ${NON_NEGOTIABLE_TYPE}: ${formatTaskScoreRange(NON_NEGOTIABLE_TYPE)}
+- ${GOAL_TYPE}: ${formatTaskScoreRange(GOAL_TYPE)}
+- ${GENERATED_TYPE}: ${formatTaskScoreRange(GENERATED_TYPE)}
 
 Grade each task consistently by its difficulty:
 - Easy: familiar, low-effort action expected to take 1-10 minutes.
 - Moderate: sustained focus or effort expected to take 11-20 minutes.
 - Hard: a safely achievable action expected to take 21-30 minutes or requiring notably greater effort or focus. Never label an unsafe, inaccessible, or medically unsuitable task "hard"; simplify it instead.
-- For nonNegotiable tasks, assign easy 15 reward / 8 penalty, moderate 25 / 14, or hard 40 / 20.
-- For goal tasks, assign easy 8 reward / 3 penalty, moderate 11 / 5, or hard 14 / 7.
-- For generated tasks, assign easy 3 reward / 0 penalty, moderate 5 / 1, or hard 7 / 3.
+- For ${NON_NEGOTIABLE_TYPE} tasks, assign ${formatTaskDifficultyPairs(NON_NEGOTIABLE_TYPE)}.
+- For ${GOAL_TYPE} tasks, assign ${formatTaskDifficultyPairs(GOAL_TYPE)}.
+- For ${GENERATED_TYPE} tasks, assign ${formatTaskDifficultyPairs(GENERATED_TYPE)}.
 - Reward and penalty must be whole numbers and use the exact pair for the task's type and difficulty. Harder tasks receive both higher reward and higher penalty.
-- NonNegotiable tasks are the highest priority: choose the most important profile-supported commitments for those three, list them first, and keep their scores above the goal and generated ranges. Penalties are only game points; never recommend harmful deprivation, unsafe exercise, skipping meals, or avoiding needed rest or care.
+- ${NON_NEGOTIABLE_TYPE} tasks are the highest priority: choose the most important profile-supported commitments for those ${GENERATED_TASK_COUNTS.nonNegotiable} tasks, list them first, and keep their scores above the goal and generated ranges. Penalties are only game points; never recommend harmful deprivation, unsafe exercise, skipping meals, or avoiding needed rest or care.
 
 Rules:
 1. Start every task with an action verb.
@@ -71,9 +109,9 @@ Rules:
 6. Treat examples as inspiration, not a checklist to repeat. Adapt food, hydration, movement, sleep, caffeine, and other health suggestions to the profile and individual circumstances. Avoid rigid prescriptions (for example, a fixed water amount or caffeine cutoff for everyone); suggest gentle, practical options instead. Do not contradict stated medical needs or clinician advice.
 7. Use only profile-supported details for personal goals and non-negotiables. Do not invent projects, tools, documents, deadlines, medical conditions, or personal circumstances. If details are missing, use a low-risk, broadly useful habit for nonNegotiable items and a modest, relevant first step for goals.
 8. Do not repeat ideas within the list. Vary activities and avoid making every task about productivity or exercise.
-9. Always include exactly 3 nonNegotiable tasks and exactly 5 goal tasks. Add generated tasks only when they provide useful variety; choose any count from 0 through 10, inclusive. Do not add filler just to reach a target.
-10. Order tasks by priority and type: the 3 nonNegotiable tasks first, the 5 goal tasks next, and any generated tasks last.
-11. Use the exact type values "nonNegotiable", "goal", or "generated". Return valid JSON only: no strings as array items, Markdown, comments, extra fields, or extra text.
+9. Always include exactly ${GENERATED_TASK_COUNTS.nonNegotiable} ${NON_NEGOTIABLE_TYPE} tasks and exactly ${GENERATED_TASK_COUNTS.goal} ${GOAL_TYPE} tasks. Add generated tasks only when they provide useful variety; choose any count from ${GENERATED_TASK_COUNTS.generatedMin} through ${GENERATED_TASK_COUNTS.generatedMax}, inclusive. Do not add filler just to reach a target.
+10. Order tasks by priority and type: the ${GENERATED_TASK_COUNTS.nonNegotiable} ${NON_NEGOTIABLE_TYPE} tasks first, the ${GENERATED_TASK_COUNTS.goal} ${GOAL_TYPE} tasks next, and any ${GENERATED_TYPE} tasks last.
+11. Use the exact type values ${GENERATED_TASK_TYPES.map((type) => `"${type}"`).join(", ")}. Return valid JSON only: no strings as array items, Markdown, comments, extra fields, or extra text.
 
 Examples (use as specific inspiration; adapt to the profile, vary the wording, and do not return this entire list):
 

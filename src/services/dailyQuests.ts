@@ -5,24 +5,16 @@ import {
 import {
   getProfile,
   saveProfile,
-  type GeneratedProfile,
 } from "@/database/profile";
-import {
-  saveDailyTodosIfMissing,
-  type NewTodo,
-} from "@/database/todo";
+import { saveDailyTodosIfMissing } from "@/database/todo";
 import {
   extractJsonArray,
   validateGeneratedTasks,
 } from "@/services/aiResponse";
+import { ERROR_MESSAGES } from "@/constants/errorMessages";
+import type { GeneratedProfile, QuestProfileInput } from "@/types/profile";
+import type { NewTodo } from "@/types/todo";
 import type { GoogleGenAI } from "@google/genai";
-
-type ProfileInput = {
-  name: string;
-  goals: string;
-  wants: string;
-  nonNegotiables: string;
-};
 
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === "string");
@@ -34,7 +26,7 @@ export const getLocalDateKey = (date: Date) =>
 
 const getProfileText = async (
   googleAi: GoogleGenAI,
-  profileInput: ProfileInput,
+  profileInput: QuestProfileInput,
 ): Promise<string> => {
   const savedProfile = await getProfile();
   if (savedProfile) return JSON.stringify(savedProfile);
@@ -50,12 +42,12 @@ const getProfileText = async (
   });
 
   if (response.status !== "completed" || !response.output_text) {
-    throw new Error("The AI did not return a completed user profile.");
+    throw new Error(ERROR_MESSAGES.ai.incompleteProfile);
   }
 
   const profile: unknown = JSON.parse(response.output_text);
   if (!profile || typeof profile !== "object" || Array.isArray(profile)) {
-    throw new Error("The AI returned an invalid user profile.");
+    throw new Error(ERROR_MESSAGES.ai.invalidProfile);
   }
 
   const candidate = profile as Record<string, unknown>;
@@ -65,7 +57,7 @@ const getProfileText = async (
     !isStringArray(candidate.wants) ||
     !isStringArray(candidate.nonNegotiables)
   ) {
-    throw new Error("The AI returned an invalid user profile.");
+    throw new Error(ERROR_MESSAGES.ai.invalidProfile);
   }
 
   const generatedProfile: GeneratedProfile = {
@@ -80,7 +72,7 @@ const getProfileText = async (
 
 export const generateAndSaveDailyQuests = async (
   googleAi: GoogleGenAI,
-  profileInput: ProfileInput,
+  profileInput: QuestProfileInput,
 ): Promise<boolean> => {
   const profile = await getProfileText(googleAi, profileInput);
   const response = await googleAi.interactions.create({
@@ -89,7 +81,7 @@ export const generateAndSaveDailyQuests = async (
   });
 
   if (response.status !== "completed" || !response.output_text) {
-    throw new Error("The AI did not return a completed to-do list.");
+    throw new Error(ERROR_MESSAGES.ai.incompleteTodoList);
   }
 
   const generatedTasks = validateGeneratedTasks(

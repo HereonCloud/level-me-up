@@ -1,24 +1,9 @@
 import * as SQLite from "expo-sqlite";
-
-export type GeneratedProfile = {
-  name: string;
-  goals: string[];
-  wants: string[];
-  nonNegotiables: string[];
-};
-
-export type SavedProfile = GeneratedProfile & {
-  id: number;
-};
-
-type StoredProfile = Omit<
+import type {
+  GeneratedProfile,
   SavedProfile,
-  "goals" | "wants" | "nonNegotiables"
-> & {
-  goals: string;
-  wants: string;
-  nonNegotiables: string;
-};
+  StoredProfile,
+} from "@/types/profile";
 
 const dbPromise = SQLite.openDatabaseAsync("level-me-up.db");
 

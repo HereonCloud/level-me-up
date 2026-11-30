@@ -1,5 +1,6 @@
 import { extractJsonArray } from "@/services/aiResponse";
-export type { GeneratedTask } from "@/services/aiResponse";
+import { ERROR_MESSAGES } from "@/constants/errorMessages";
+export type { GeneratedTask } from "@/types/aiResponse";
 
 export const isOnlineAIReady = async (): Promise<boolean> => {
   const apiKey = process.env.EXPO_PUBLIC_OPENAI_API_KEY;
@@ -32,7 +33,7 @@ export const generateTasksOnline = async (
     process.env.EXPO_PUBLIC_OPENAI_BASE_URL || "https://api.openai.com/v1"
   ).replace(/\/$/, "");
   const apiKey = process.env.EXPO_PUBLIC_OPENAI_API_KEY;
-  if (!apiKey) throw new Error("EXPO_PUBLIC_OPENAI_API_KEY is not configured");
+  if (!apiKey) throw new Error(ERROR_MESSAGES.ai.openAIApiKeyMissing);
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 30000);
@@ -53,14 +54,12 @@ export const generateTasksOnline = async (
     });
 
     if (!response.ok)
-      throw new Error(
-        `Online AI request failed with status ${response.status}`,
-      );
+      throw new Error(ERROR_MESSAGES.ai.onlineRequestFailed(response.status));
 
     const result = await response.json();
     const content = result?.choices?.[0]?.message?.content;
     if (typeof content !== "string")
-      throw new Error("Online AI returned no text content");
+      throw new Error(ERROR_MESSAGES.ai.onlineResponseMissingText);
 
     return extractJsonArray(content);
   } finally {

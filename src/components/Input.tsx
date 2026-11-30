@@ -1,7 +1,7 @@
 import { COLORS, PADDING } from "@/constants/theme";
 import { StyleSheet, TextInput, TextInputProps } from "react-native";
 
-interface InputProps extends TextInputProps {}
+type InputProps = TextInputProps;
 
 const Input = ({ style, ...props }: InputProps) => {
   return (

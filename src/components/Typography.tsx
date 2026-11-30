@@ -2,7 +2,7 @@ import { COLORS } from "@/constants/theme";
 import { StyleSheet, Text, TextProps } from "react-native";
 
 interface TypographyProps extends TextProps {
-  text?: String;
+  text?: string;
   variant: "primary" | "secondary";
 }
 
